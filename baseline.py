@@ -17,7 +17,7 @@ def load_rows(path):
 
 def engines(rows):
     for engine in np.unique(rows[:, 0]).astype(int):
-        yield engine, rows[rows[:, 0] == engine]
+        yield int(engine), rows[rows[:, 0] == engine]
 
 def window(rows):
     if not len(rows):

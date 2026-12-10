@@ -1,8 +1,14 @@
 import unittest
 import numpy as np
-from baseline import features, window
+import json
+from baseline import features, window, engines
 
 class FeaturesTest(unittest.TestCase):
+    def test_engine_ids_json_serializable(self):
+        rows = np.zeros((2,26))
+        rows[:,0] = [1,2]
+        ids = [engine for engine,_ in engines(rows)]
+        self.assertEqual(json.dumps(ids), '[1, 2]')
     def test_shape(self):
         self.assertEqual(features(np.ones((30,21))).shape,(84,))
     def test_constant(self):
