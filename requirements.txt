@@ -1,7 +1,5 @@
-fastapi
-uvicorn
-numpy
-pandas
-scikit-learn
-tensorflow
-psycopg2-binary
+fastapi==0.115.12
+uvicorn==0.34.2
+numpy==1.26.4
+scikit-learn==1.6.1
+joblib==1.4.2

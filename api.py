@@ -1,69 +1,61 @@
-import psycopg2
-from fastapi import FastAPI
+from functools import lru_cache
+import json
+from pathlib import Path
 import numpy as np
-from tensorflow.keras.models import load_model
+import joblib
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from baseline import features
+from config import OUTPUT_DIR
 
-app = FastAPI()
+app = FastAPI(title="PrognosAI", version="2.0.0")
+PAGE = Path(__file__).resolve().parent / "index.html"
 
-# 🔹 DB connection
-def connect_db():
-    conn = psycopg2.connect(
-        dbname="postgres",
-        user="postgres",
-        password="@manish900yadav",
-        host="localhost",
-        port="5432"
-    )
-    return conn
+@lru_cache(maxsize=1)
+def assets():
+    try:
+        return (joblib.load(OUTPUT_DIR / "baseline.joblib"),
+                json.loads((OUTPUT_DIR / "fleet.json").read_text()))
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "Model unavailable. Run download_data.py and baseline.py.") from exc
 
-# 🔹 TABLE CREATE (ADD THIS)
-def create_table():
-    conn = connect_db()
-    cur = conn.cursor()
-    
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS predictions (
-            id SERIAL PRIMARY KEY,
-            engine_id INT,
-            predicted_rul FLOAT
-        );
-    """)
-    
-    conn.commit()
-    cur.close()
-    conn.close()
+class SensorWindow(BaseModel):
+    sensors: list[list[float]] = Field(min_length=30, max_length=30)
 
-# 🔹 MODEL LOAD
-print("Loading model...")
-model = load_model("OutPut/rul_model.h5", compile=False)
-
-# 🔥 IMPORTANT (ADD THIS LINE)
-create_table()
-
-# 🔹 HOME API
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def home():
-    return {"message": "PrognosAI API Running 🚀"}
+    return FileResponse(PAGE)
 
-# 🔹 PREDICT API
+@app.get("/health")
+def health():
+    assets()
+    return {"status":"ready","model":"FD001 gradient boosting"}
+
+@app.get("/api/fleet")
+def fleet():
+    _, data = assets()
+    return {"metrics":data["metrics"], "engines":[{k:v for k,v in e.items() if k!="sensors"} for e in data["engines"]]}
+
+@app.get("/api/engines/{engine_id}")
+def engine(engine_id:int):
+    _, data = assets()
+    for e in data["engines"]:
+        if e["engine_id"] == engine_id:
+            return e
+    raise HTTPException(404, "Engine not found")
+
+@app.post("/api/predict")
+def predict(payload:SensorWindow):
+    try:
+        f = features(payload.sensors)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(422, "Expected 30 rows of 21 finite raw sensor readings") from exc
+    model, _ = assets()
+    return {"predicted_rul":round(max(0.,float(model.predict(f[None,:])[0])),2),
+            "unit":"cycles","model":"FD001 gradient boosting"}
+
 @app.get("/predict")
-def predict():
-    X = np.load("OutPut/X_train.npy")
-    pred = model.predict(X[:1])
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        "INSERT INTO predictions (engine_id, predicted_rul) VALUES (%s, %s)",
-        (1, float(pred[0][0]))
-    )
-
-    conn.commit()
-    cursor.close()
-    conn.close()
-
-    return {
-        "engine_id": 1,
-        "predicted_rul": float(pred[0][0])
-    }
+def legacy_predict():
+    e = engine(1)
+    return {"engine_id":1,"predicted_rul":e["predicted_rul"]}

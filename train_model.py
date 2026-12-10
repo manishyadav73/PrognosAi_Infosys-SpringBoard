@@ -1,41 +1,19 @@
+"""Optional offline LSTM training."""
 import numpy as np
-import tensorflow as tf
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import LSTM, Dense, Dropout
+from config import OUTPUT_DIR, MODEL_PATH
 
-print("Loading training data...")
+def main():
+    import tensorflow as tf
+    from tensorflow.keras import Sequential, Input
+    from tensorflow.keras.layers import LSTM, Dense, Dropout
+    tf.keras.utils.set_random_seed(42)
+    X,y,Xv,yv = [np.load(OUTPUT_DIR / f"{n}.npy") for n in ("X_train","y_train","X_val","y_val")]
+    model = Sequential([Input(shape=(30,21)), LSTM(64,return_sequences=True), Dropout(.2),
+                        LSTM(32),Dropout(.2),Dense(1)])
+    model.compile(optimizer="adam",loss="mse")
+    model.fit(X,y,epochs=30,batch_size=32,validation_data=(Xv,yv),
+              callbacks=[tf.keras.callbacks.EarlyStopping(patience=5,restore_best_weights=True)])
+    model.save(MODEL_PATH)
 
-X = np.load("output/X_train.npy")
-y = np.load("output/y_train.npy")
-
-print("X shape:", X.shape)
-print("y shape:", y.shape)
-
-model = Sequential()
-
-model.add(LSTM(64, input_shape=(30,21), return_sequences=True))
-model.add(Dropout(0.2))
-
-model.add(LSTM(32))
-model.add(Dropout(0.2))
-
-model.add(Dense(1))
-
-model.compile(
-    optimizer="adam",
-    loss="mse"
-)
-
-print("Starting training...")
-
-history = model.fit(
-    X,
-    y,
-    epochs=30,
-    batch_size=32,
-    validation_split=0.2
-)
-
-model.save("output/rul_model.h5")
-
-print("Model training completed and saved.")
+if __name__=="__main__":
+    main()

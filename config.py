@@ -1,14 +1,8 @@
-# Database Config
-DB_CONFIG = {
-    "dbname": "postgres",
-    "user": "postgres",
-    "password": "@manish900yadav",
-    "host": "host.docker.internal",
-    "port": "5432"
-}
+import os
+from pathlib import Path
 
-# Model Path
-MODEL_PATH = "OutPut/rul_model.h5"
-
-# Data Path
-DATA_PATH = "OutPut/X_train.npy"
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"
+OUTPUT_DIR = Path(os.getenv("PROGNOS_OUTPUT", str(ROOT / "output"))).resolve()
+MODEL_PATH = OUTPUT_DIR / "rul_model.h5"
+DATA_PATH = OUTPUT_DIR / "X_train.npy"

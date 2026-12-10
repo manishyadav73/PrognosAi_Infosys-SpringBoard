@@ -1,28 +1,18 @@
-import streamlit as st
-import numpy as np
-from tensorflow.keras.models import load_model
-import matplotlib.pyplot as plt
+"""Optional Streamlit view of held-out LSTM predictions."""
+from config import OUTPUT_DIR
 
-st.title("Engine Remaining Useful Life Prediction")
+def main():
+    import streamlit as st
+    import pandas as pd
+    st.set_page_config(page_title="PrognosAI | LSTM research",layout="wide")
+    st.title("PrognosAI — Offline LSTM evaluation")
+    path=OUTPUT_DIR/"predictions.csv"
+    if not path.exists():
+        st.info("Run python evaluate_model.py after training the LSTM.")
+        return
+    df=pd.read_csv(path)
+    st.line_chart(df.set_index("engine_id")[["actual_rul","predicted_rul"]])
+    st.dataframe(df)
 
-model = load_model("output/rul_model.h5", compile=False)
-
-X = np.load("output/X_train.npy")
-y = np.load("output/y_train.npy")
-
-predictions = model.predict(X)
-
-st.write("Sample Prediction Results")
-
-for i in range(5):
-    st.write(f"Actual: {y[i]:.2f} | Predicted: {predictions[i][0]:.2f}")
-
-fig, ax = plt.subplots()
-
-ax.plot(y[:200], label="Actual RUL")
-ax.plot(predictions[:200], label="Predicted RUL")
-
-ax.set_title("Actual vs Predicted RUL")
-ax.legend()
-
-st.pyplot(fig)
+if __name__=="__main__":
+    main()
