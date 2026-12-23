@@ -67,7 +67,8 @@ def train():
     metrics = {"rmse": round(float(np.sqrt(mean_squared_error(truth, preds))),2),
                "mae": round(float(mean_absolute_error(truth,preds)),2),
                "r2": round(float(r2_score(truth,preds)),3),
-               "test_engines": len(fleet), "training_windows": len(X)}
+               "test_engines": len(fleet), "training_windows": len(X),
+               "feature_count": int(model.n_features_in_), "iterations": int(model.n_iter_)}
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, OUTPUT_DIR / "baseline.joblib")
     (OUTPUT_DIR / "fleet.json").write_text(json.dumps({"metrics":metrics,"engines":fleet}, allow_nan=False))
