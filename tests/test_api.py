@@ -48,6 +48,17 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/engines/999").status_code, 404)
         self.assertEqual(self.client.get("/api/engines/abc").status_code, 422)
 
+    def test_history(self):
+        route = "/api/engines/1/history"
+        self.assertEqual(self.client.get(route).status_code, 503)
+        (self.root / "histories").mkdir()
+        history = {"cycles": list(range(1, 31)), "readings": self.window,
+                   "first_prediction": 29, "predictions": [12]}
+        (self.root / "histories/1.json").write_text(json.dumps(history))
+        self.assertEqual(self.client.get(route).json(), history)
+        self.assertEqual(self.client.get("/api/engines/2/history").status_code, 404)
+        self.assertEqual(self.client.get("/api/engines/no/history").status_code, 422)
+
     def test_prediction_and_validation(self):
         predict = lambda data: self.client.post("/api/predict", json=data)
         result = predict({"sensors": self.window})

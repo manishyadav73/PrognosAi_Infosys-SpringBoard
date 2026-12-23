@@ -31,6 +31,17 @@ def features(rows):
         raise ValueError("Expected 30 rows of 21 finite raw sensor readings")
     return np.concatenate([a[-1], a.mean(axis=0), a.std(axis=0), (a[-1]-a[0])/(WINDOW-1)])
 
+def replay(model, group):
+    """Predictions see only the observed prefix ending at each displayed cycle."""
+    readings = group[:, 5:]
+    ends = range(min(WINDOW, len(group)), len(group) + 1)
+    inputs = [features(window(readings[:end])) for end in ends]
+    predictions = np.maximum(0, model.predict(np.asarray(inputs))).round(2)
+    return {"cycles": group[:, 1].astype(int).tolist(),
+            "readings": readings.tolist(), "first_prediction": ends.start - 1,
+            "predictions": predictions.tolist()}
+
+
 def train():
     X, y = [], []
     for _, g in engines(load_rows(DATA_DIR / "train_FD001.txt")):
@@ -40,11 +51,15 @@ def train():
             y.append(last-g[end-1, 1])
     model = HistGradientBoostingRegressor(max_iter=150, max_leaf_nodes=23, l2_regularization=1.0, random_state=42)
     model.fit(np.asarray(X), np.asarray(y))
+    history_dir = OUTPUT_DIR / "histories"
+    history_dir.mkdir(parents=True, exist_ok=True)
     fleet = []
     actual = np.loadtxt(DATA_DIR / "RUL_FD001.txt", ndmin=1)
     for engine, g in engines(load_rows(DATA_DIR / "test_FD001.txt")):
         raw = window(g[:, 5:])
-        pred = max(0.0, float(model.predict(features(raw)[None, :])[0]))
+        history = replay(model, g)
+        (history_dir / f"{engine}.json").write_text(json.dumps(history, separators=(",", ":"), allow_nan=False))
+        pred = history["predictions"][-1]
         fleet.append({"engine_id": engine, "cycle": int(g[-1,1]), "predicted_rul": round(pred, 2),
                       "actual_rul": float(actual[engine-1]), "sensors": raw.tolist()})
     truth = [e["actual_rul"] for e in fleet]

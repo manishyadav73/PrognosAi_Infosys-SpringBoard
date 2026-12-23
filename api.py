@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import joblib
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -13,6 +14,7 @@ from config import OUTPUT_DIR
 app = FastAPI(title="PrognosAI", version="2.0.0")
 PAGE = Path(__file__).resolve().parent / "index.html"
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.mount("/static", StaticFiles(directory=PAGE.parent / "static"), name="static")
 
 @lru_cache(maxsize=1)
@@ -47,6 +49,14 @@ def engine(engine_id:int):
         if e["engine_id"] == engine_id:
             return e
     raise HTTPException(404, "Engine not found")
+
+@app.get("/api/engines/{engine_id}/history")
+def history(engine_id: int):
+    engine(engine_id)
+    path = OUTPUT_DIR / "histories" / f"{engine_id}.json"
+    if not path.is_file():
+        raise HTTPException(503, "Replay unavailable. Rebuild the model artifacts.")
+    return FileResponse(path, media_type="application/json")
 
 @app.post("/api/predict")
 def predict(payload:SensorWindow):
