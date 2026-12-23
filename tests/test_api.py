@@ -1,0 +1,66 @@
+"""Exercise the HTTP contract against reproducible model fixtures."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import joblib
+import numpy as np
+from fastapi.testclient import TestClient
+from sklearn.dummy import DummyRegressor
+
+import api
+
+
+class ApiTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        setting = patch.object(api, "OUTPUT_DIR", self.root)
+        setting.start()
+        self.addCleanup(setting.stop)
+        api.assets.cache_clear()
+        self.addCleanup(api.assets.cache_clear)
+        self.window = np.ones((30, 21)).tolist()
+        model = DummyRegressor(strategy="constant", constant=12).fit([[0] * 84], [12])
+        joblib.dump(model, self.root / "baseline.joblib")
+        self.detail = {"engine_id": 1, "cycle": 30, "actual_rul": 11,
+                       "predicted_rul": 12, "sensors": self.window}
+        (self.root / "fleet.json").write_text(json.dumps({
+            "metrics": {"test_engines": 1}, "engines": [self.detail]}))
+        self.client = TestClient(api.app)
+        self.addCleanup(self.client.close)
+
+    def test_home_health_and_static(self):
+        self.assertIn("PrognosAI", self.client.get("/").text)
+        self.assertEqual(self.client.get("/health").json()["status"], "ready")
+        self.assertEqual(self.client.get("/static/tokens.css").status_code, 200)
+        self.assertEqual(self.client.get("/static/missing.css").status_code, 404)
+
+    def test_fleet_engine_and_legacy(self):
+        fleet = self.client.get("/api/fleet").json()
+        self.assertEqual(fleet["metrics"]["test_engines"], 1)
+        self.assertNotIn("sensors", fleet["engines"][0])
+        self.assertEqual(self.client.get("/api/engines/1").json(), self.detail)
+        self.assertEqual(self.client.get("/predict").json(), {"engine_id": 1, "predicted_rul": 12})
+        self.assertEqual(self.client.get("/api/engines/999").status_code, 404)
+        self.assertEqual(self.client.get("/api/engines/abc").status_code, 422)
+
+    def test_prediction_and_validation(self):
+        predict = lambda data: self.client.post("/api/predict", json=data)
+        result = predict({"sensors": self.window})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["predicted_rul"], 12)
+        for rows in (self.window[:-1], self.window + self.window[:1],
+                     [[1]] * 30, [["invalid"] * 21] * 30, [["Infinity"] * 21] * 30):
+            with self.subTest(rows=len(rows)):
+                self.assertEqual(predict({"sensors": rows}).status_code, 422)
+        self.assertEqual(predict({}).status_code, 422)
+
+    def test_missing_assets(self):
+        (self.root / "baseline.joblib").unlink()
+        for path in ("/health", "/api/fleet", "/api/engines/1", "/predict"):
+            self.assertEqual(self.client.get(path).status_code, 503)
+        self.assertEqual(self.client.post("/api/predict", json={"sensors": self.window}).status_code, 503)

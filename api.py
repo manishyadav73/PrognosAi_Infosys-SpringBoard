@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import joblib
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from baseline import features
@@ -11,6 +12,8 @@ from config import OUTPUT_DIR
 
 app = FastAPI(title="PrognosAI", version="2.0.0")
 PAGE = Path(__file__).resolve().parent / "index.html"
+
+app.mount("/static", StaticFiles(directory=PAGE.parent / "static"), name="static")
 
 @lru_cache(maxsize=1)
 def assets():
