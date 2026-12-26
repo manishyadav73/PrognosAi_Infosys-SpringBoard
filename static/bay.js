@@ -233,3 +233,10 @@ connectFleet((data) => {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
+
+const fanMotion = $('fan-motion');
+fanMotion.onclick = () => {
+  const paused = $('plate').classList.toggle('fan-paused');
+  fanMotion.textContent = paused ? 'Resume fan' : 'Pause fan';
+  fanMotion.setAttribute('aria-label', paused ? 'Resume fan rotation' : 'Pause fan rotation');
+};

@@ -777,3 +777,20 @@ footer a {
     transition: none !important;
   }
 }
+
+#fan-motion {
+  position: absolute;
+  right: 10px;
+  bottom: 42px;
+  z-index: 1;
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 10px;
+}
+.fan-paused .rotor { animation-play-state: paused; }
+@media (hover: hover) {
+  .drawing:not(:hover):not(:focus-within) #fan-motion { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fan-motion { display: none; }
+}

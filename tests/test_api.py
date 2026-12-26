@@ -39,6 +39,12 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/static/tokens.css").status_code, 200)
         self.assertEqual(self.client.get("/static/missing.css").status_code, 404)
 
+    def test_api_documentation(self):
+        self.assertIn("swagger-ui-dist@5.17.14", self.client.get("/docs").text)
+        self.assertIn("redoc@2.2.0", self.client.get("/redoc").text)
+        self.assertEqual(self.client.get("/docs/oauth2-redirect").status_code, 200)
+        self.assertIn("/api/predict", self.client.get("/openapi.json").json()["paths"])
+
     def test_worker_caches_only_the_app_shell(self):
         result = self.client.get("/sw.js")
         self.assertEqual(result.status_code, 200)
