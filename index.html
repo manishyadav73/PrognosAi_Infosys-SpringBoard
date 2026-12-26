@@ -404,14 +404,14 @@
           cycle or settings. Maximum 100 KB.
         </p>
         <div id="drop">
-          <label for="file">Drop a CSV here or choose a file</label
+          <label for="file">Choose or drop a CSV to estimate remaining life</label
           ><input type="file" id="file" accept=".csv,text/csv" />
         </div>
+        <p id="prediction" role="status" aria-atomic="true"></p>
         <div class="actions">
-          <button class="primary" id="predict">Estimate remaining life</button
+          <button class="primary" id="predict" type="button" hidden>Retry prediction</button
           ><button id="sample">Download example CSV</button>
         </div>
-        <p id="prediction" role="status"></p>
       </section>
     </main>
     <footer class="wrap">

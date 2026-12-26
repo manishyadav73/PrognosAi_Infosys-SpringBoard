@@ -59,7 +59,9 @@ uvicorn api:app --host 0.0.0.0 --port 8000
 
 In Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`, then set `$env:OMP_NUM_THREADS="2"` and `$env:OPENBLAS_NUM_THREADS="1"`. Open [localhost:8000](http://localhost:8000). The downloader verifies the published archive checksum for the primary source and its commit-pinned fallback. For an offline build, place the three original FD001 files in `data/` first. Reproduce model selection with `python validate_model.py`.
 
-**Smoke test.** Open `/health` and check for `ready`. Select an engine and cycle, download its example CSV, then drop it into **Test a sensor window**. The returned estimate should match the replay gauge to two decimal places.
+**Smoke test.** Open `/health` and check for `ready`. Select an engine and cycle, download its example CSV, then drop it into **Test a sensor window**. The returned estimate should match the replay gauge to two decimal places. Choosing or dropping a valid file starts inference automatically. A failed model request can be retried with the same file.
+
+The optional browser regression check exercises file selection, drag-and-drop, invalid cells and retry. With the local server running on port 8000, run `python -m pip install playwright`, `python -m playwright install chromium`, then `python tests/browser/csv_upload.py` in a development environment.
 
 | Endpoint | Contents |
 | --- | --- |
