@@ -113,3 +113,8 @@ connectFleet(data=>{
   fleet=fleetView(engines,choose);scatter(engines,id=>{choose(id);$('engine').focus();$('replay').scrollIntoView({block:'start'});});
   if(engines.length)choose(engines[0].engine_id);
 });
+
+// Returning visitors can see the instrument panel while Render wakes the API.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}

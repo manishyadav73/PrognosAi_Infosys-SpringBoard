@@ -23,7 +23,7 @@ export function fleetView(engines, choose) {
   for(const e of engines) {
     const b=document.createElement('button');
     b.className='cell '+risk(e.predicted_rul);b.textContent=engineTag(e.engine_id);
-    b.setAttribute('aria-label','Engine '+e.engine_id+', '+riskName(e.predicted_rul)+', '+e.predicted_rul+' cycles');
+    b.setAttribute('aria-label','Engine '+engineTag(e.engine_id)+', '+riskName(e.predicted_rul)+', '+e.predicted_rul+' cycles');
     b.onclick=()=>choose(e.engine_id);
     b.onpointerenter=()=>hint(b,e);b.onpointerleave=dismiss;
     b.onfocus=()=>{if(tabStop)tabStop.tabIndex=-1;tabStop=b;b.tabIndex=0;hint(b,e);};b.onblur=dismiss;
@@ -62,7 +62,7 @@ export function fleetView(engines, choose) {
       }
     } else for (const e of visible) {
       const tr=rows.insertRow(), b=document.createElement('button');
-      b.dataset.id=e.engine_id;b.textContent=engineTag(e.engine_id);b.setAttribute('aria-label','Inspect engine '+e.engine_id);b.onclick=()=>choose(e.engine_id);
+      b.dataset.id=e.engine_id;b.textContent=engineTag(e.engine_id);b.setAttribute('aria-label','Inspect engine '+engineTag(e.engine_id));b.onclick=()=>choose(e.engine_id);
       tr.insertCell().append(b);
       for(const value of [e.cycle,e.predicted_rul.toFixed(2),riskName(e.predicted_rul)])tr.insertCell().textContent=value;
       tr.className=risk(e.predicted_rul);

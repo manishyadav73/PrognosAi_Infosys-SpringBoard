@@ -1,4 +1,5 @@
 from functools import lru_cache
+import hashlib
 import json
 from pathlib import Path
 import numpy as np
@@ -6,7 +7,7 @@ import joblib
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from baseline import features, model_features
 from config import OUTPUT_DIR
@@ -31,6 +32,22 @@ class SensorWindow(BaseModel):
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(PAGE)
+
+@app.get("/sw.js", include_in_schema=False)
+@lru_cache(maxsize=1)
+def shell_worker():
+    root = PAGE.parent
+    paths = [PAGE, *sorted((root / "static").glob("*"))]
+    worker = (root / "shell-worker.js").read_text()
+    digest = hashlib.sha256(worker.encode())
+    routes = []
+    for path in paths:
+        digest.update(path.name.encode() + b"\0" + path.read_bytes())
+        routes.append("/" if path == PAGE else "/" + path.relative_to(root).as_posix())
+    prefix = f"const SHELL_REVISION = {json.dumps(digest.hexdigest())};\n"
+    prefix += f"const SHELL_FILES = {json.dumps(routes)};\n"
+    return Response(prefix + worker, media_type="application/javascript",
+                    headers={"Cache-Control": "no-cache"})
 
 @app.get("/health")
 def health():

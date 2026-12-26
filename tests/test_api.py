@@ -39,6 +39,12 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/static/tokens.css").status_code, 200)
         self.assertEqual(self.client.get("/static/missing.css").status_code, 404)
 
+    def test_worker_caches_only_the_app_shell(self):
+        result = self.client.get("/sw.js")
+        self.assertEqual(result.status_code, 200)
+        self.assertIn("/static/bay.js", result.text)
+        self.assertNotIn("/api/fleet", result.text)
+
     def test_fleet_engine_and_legacy(self):
         fleet = self.client.get("/api/fleet").json()
         self.assertEqual(fleet["metrics"]["test_engines"], 1)
