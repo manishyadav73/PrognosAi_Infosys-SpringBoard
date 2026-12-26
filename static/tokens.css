@@ -9,6 +9,6 @@
   --accent: #bef184;
   --critical: #ff9587;
   --watch: #f2c778;
-  --display: "Arial", "Helvetica Neue", sans-serif;
-  --mono: "DejaVu Sans Mono", Consolas, monospace;
+  --display: 'Arial', 'Helvetica Neue', sans-serif;
+  --mono: 'DejaVu Sans Mono', Consolas, monospace;
 }

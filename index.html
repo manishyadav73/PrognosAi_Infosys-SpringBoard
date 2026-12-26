@@ -1,167 +1,426 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0d110f"><meta name="description" content="Inspect NASA FD001 turbofan sensor histories, replay remaining-life estimates and examine model errors.">
-  <title>PrognosAI · Turbofan inspection bay</title>
-  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/tokens.css"><link rel="stylesheet" href="/static/bay.css">
-  <script type="module" src="/static/bay.js"></script>
-</head>
-<body>
-<a class="skip" href="#fleet">Skip to fleet</a>
-<header class="mast"><div class="wrap mast-inner">
-  <a class="brand" href="#top" aria-label="PrognosAI home"><img src="/static/mark.svg" alt="" width="28" height="28">Prognos<span>AI</span></a>
-  <nav aria-label="Main navigation"><a href="#fleet">Fleet</a><a href="#replay">Replay</a><a href="#evaluation">Evaluation</a></nav>
-  <span id="status" role="status" data-state="loading">Waking up the model</span>
-</div></header>
-<main id="top" class="wrap">
-  <section class="hero" aria-labelledby="intro">
-    <div class="hero-copy"><p class="kicker"><i></i> NASA C-MAPSS / FD001</p>
-      <h1 id="intro">Turbofan<br><em>inspection bay.</em></h1>
-      <p class="lead">Explore how a turbofan’s sensor history translates into an estimate of its remaining useful life.</p>
-      <a class="primary" href="#fleet">Inspect the fleet <span aria-hidden="true">↓</span></a>
-    </div>
-    <figure class="drawing" id="plate"><div class="plate-head"><span>LONGITUDINAL SECTION</span><span>SCHEMATIC</span></div>
-      <svg class="cutaway" viewBox="0 0 640 296" role="img" aria-labelledby="drawing-title">
-<title id="drawing-title">Turbofan cross-section showing the fan, compressor, combustor and turbine</title>
-<defs>
-<pattern id="graph" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#324035" stroke-width=".7"/></pattern>
-<pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M1 0V5" stroke="#929d87" stroke-width="1"/></pattern>
-<linearGradient id="metal" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#bdc8af"/><stop offset=".42" stop-color="#718169"/><stop offset="1" stop-color="#354238"/></linearGradient>
-<linearGradient id="blade"><stop stop-color="#354339"/><stop offset=".48" stop-color="#aab99f"/><stop offset="1" stop-color="#546650"/></linearGradient>
-<path id="vane" d="M6 -18 Q17 -48 9 -84 Q1 -88 -8 -86 Q-3 -48 -4 -19Z"/>
-</defs>
-<rect width="640" height="296" fill="url(#graph)"/>
-<g fill="none" stroke="#70816d" stroke-width=".8"><path stroke-dasharray="7 4 1 4" d="M17 157H620"/><path d="M40 65v187m-4 -187h8m-8 187h8M58 262H584m-526 -4v8m526 -8v8"/></g>
-<g class="draft" stroke-linejoin="round" stroke="#a7b69f" fill="#303e32">
-<path d="M106 70 Q129 52 169 57 L255 77 344 97 436 101 497 119 556 130 569 141 497 132 434 116 344 111 234 94 158 80Z" fill="url(#metal)"/>
-<path d="M107 239 Q131 257 168 250 L253 231 343 211 439 208 498 192 557 183 570 174 495 183 431 198 345 199 235 217 156 232Z" fill="url(#hatch)"/>
-<path d="M96 81 Q132 58 166 66 L264 90 342 105 M102 233 Q128 246 162 242 L260 219 343 203" fill="none"/>
-<path d="M152 111 L218 119 309 133 353 132 391 119 439 122 471 136 533 144 581 154 539 171 468 176 436 189 390 188 351 177 305 178 215 191 154 203Z" fill="#233026"/>
-<path d="M158 131 L233 140 307 146 386 146 437 141 490 147 553 153 585 157 539 164 476 169 433 170 384 165 306 166 218 179 155 188Z" fill="url(#metal)"/>
-<path d="M121 151 L196 149 326 153 489 151 573 157 488 161 324 160 192 165 120 167Z" fill="#657860"/>
-
-<path d="M177 148l-5 -44 6 -2 8 46Z" fill="url(#blade)"/>
-<path d="M177 164l-5 44 6 -2 8 -42Z" fill="url(#blade)"/>
-<path d="M192 148l-5 -40 6 -2 8 42Z" fill="url(#blade)"/>
-<path d="M192 164l-5 40 6 -2 8 -38Z" fill="url(#blade)"/>
-<path d="M207 148l-5 -37 6 -2 8 39Z" fill="url(#blade)"/>
-<path d="M207 164l-5 37 6 -2 8 -35Z" fill="url(#blade)"/>
-<path d="M224 148l-5 -33 6 -2 8 35Z" fill="url(#blade)"/>
-<path d="M224 164l-5 33 6 -2 8 -31Z" fill="url(#blade)"/>
-<path d="M240 148l-5 -30 6 -2 8 32Z" fill="url(#blade)"/>
-<path d="M240 164l-5 30 6 -2 8 -28Z" fill="url(#blade)"/>
-<path d="M255 148l-5 -27 6 -2 8 29Z" fill="url(#blade)"/>
-<path d="M255 164l-5 27 6 -2 8 -25Z" fill="url(#blade)"/>
-<path d="M270 148l-5 -24 6 -2 8 26Z" fill="url(#blade)"/>
-<path d="M270 164l-5 24 6 -2 8 -22Z" fill="url(#blade)"/>
-<path d="M285 148l-5 -21 6 -2 8 23Z" fill="url(#blade)"/>
-<path d="M285 164l-5 21 6 -2 8 -19Z" fill="url(#blade)"/>
-<path d="M300 148l-5 -18 6 -2 8 20Z" fill="url(#blade)"/>
-<path d="M300 164l-5 18 6 -2 8 -16Z" fill="url(#blade)"/>
-<path d="M315 148l-5 -15 6 -2 8 17Z" fill="url(#blade)"/>
-<path d="M315 164l-5 15 6 -2 8 -13Z" fill="url(#blade)"/>
-<path d="M413 148l-5 -28 6 -2 8 30Z" fill="url(#blade)"/>
-<path d="M413 164l-5 28 6 -2 8 -26Z" fill="url(#blade)"/>
-<path d="M428 148l-5 -26 6 -2 8 28Z" fill="url(#blade)"/>
-<path d="M428 164l-5 26 6 -2 8 -24Z" fill="url(#blade)"/>
-<path d="M445 148l-5 -23 6 -2 8 25Z" fill="url(#blade)"/>
-<path d="M445 164l-5 23 6 -2 8 -21Z" fill="url(#blade)"/>
-<path d="M462 148l-5 -19 6 -2 8 21Z" fill="url(#blade)"/>
-<path d="M462 164l-5 19 6 -2 8 -17Z" fill="url(#blade)"/>
-<path d="M479 148l-5 -15 6 -2 8 17Z" fill="url(#blade)"/>
-<path d="M479 164l-5 15 6 -2 8 -13Z" fill="url(#blade)"/>
-<path d="M335 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5" fill="url(#hatch)"/>
-<path d="M347 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5" fill="url(#hatch)"/>
-<path d="M359 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5" fill="url(#hatch)"/>
-<path d="M371 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5" fill="url(#hatch)"/>
-<path d="M383 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5" fill="url(#hatch)"/>
-<path d="M505 144l-3 6m3 17 4 5" stroke="#879781"/>
-<path d="M515 144l-3 6m3 17 4 5" stroke="#879781"/>
-<path d="M525 144l-3 6m3 17 4 5" stroke="#879781"/>
-<path d="M535 144l-3 6m3 17 4 5" stroke="#879781"/>
-<path d="M93 73 Q136 58 153 96 Q170 154 152 210 Q136 251 92 238 Q65 226 65 156 Q65 96 93 73Z" fill="url(#metal)"/>
-<ellipse cx="102" cy="155" rx="33" ry="85" fill="#172219"/>
-<ellipse cx="102" cy="155" rx="30" ry="82" fill="none"/>
-<g transform="translate(102 155) scale(.34 .91)"><g class="rotor" fill="url(#blade)" stroke-width="1.8">
-<use href="#vane" transform="rotate(0)"/>
-<use href="#vane" transform="rotate(18)"/>
-<use href="#vane" transform="rotate(36)"/>
-<use href="#vane" transform="rotate(54)"/>
-<use href="#vane" transform="rotate(72)"/>
-<use href="#vane" transform="rotate(90)"/>
-<use href="#vane" transform="rotate(108)"/>
-<use href="#vane" transform="rotate(126)"/>
-<use href="#vane" transform="rotate(144)"/>
-<use href="#vane" transform="rotate(162)"/>
-<use href="#vane" transform="rotate(180)"/>
-<use href="#vane" transform="rotate(198)"/>
-<use href="#vane" transform="rotate(216)"/>
-<use href="#vane" transform="rotate(234)"/>
-<use href="#vane" transform="rotate(252)"/>
-<use href="#vane" transform="rotate(270)"/>
-<use href="#vane" transform="rotate(288)"/>
-<use href="#vane" transform="rotate(306)"/>
-<use href="#vane" transform="rotate(324)"/>
-<use href="#vane" transform="rotate(342)"/>
-</g></g><path d="M103 137 Q87 137 66 154 80 171 101 173 110 168 110 155 110 143 103 137Z" fill="url(#metal)"/>
-<path class="scribe" pathLength="1" d="M59 158 Q58 86 91 70 Q125 48 169 57 L254 76 345 97 436 101 498 118 562 132 579 145M66 188 Q74 247 119 247 L170 251 259 229 344 211 437 208 497 192 560 182" fill="none" stroke="#d5e2c7" stroke-width="1.7"/>
-</g>
-<path class="status-rule" d="M0 25V0h25m590 0h25v25M0 271v25h25m590 0h25v-25" fill="none" stroke-width="2" stroke="var(--signal,var(--muted))"/>
-<g class="callouts" stroke="#99ac8d" fill="none"><path d="M113 91l22 -50h32m89 88 17 -65h29m62 67 19 -84h32m24 83 26 -57h26"/></g>
-<g fill="#d0d9c9" font-family="monospace" font-size="11"><text x="138" y="36">Fan</text><text x="274" y="60">Compressor</text><text x="386" y="43">Combustor</text><text x="470" y="68">Turbine</text></g>
-<g stroke="#73866e" fill="none"><path d="M24 155h25m-6 -4 6 4 -6 4m534 -2h32m-6 -4 6 4 -6 4"/></g>
-</svg>
-      <figcaption><span id="plate-id">Awaiting engine</span><span id="plate-risk">Simulation archive</span></figcaption>
-    </figure>
-  </section>
-  <div class="strip" aria-label="Model and dataset summary">
-    <div><span>Test fleet</span><strong id="fleet-count">—</strong><small> engines</small></div>
-    <div><span>Test RMSE</span><strong id="rmse">—</strong><small> cycles</small></div>
-    <div><span>Test MAE</span><strong id="mae">—</strong><small> cycles</small></div>
-    <a href="#evaluation">Examine model errors <span aria-hidden="true">↘</span></a>
-  </div>
-  <div class="workstation">
-    <section id="fleet" class="panel">
-      <div class="section-head"><div><p class="kicker">Test set / FD001</p><h2>Fleet inspection</h2></div>
-        <div class="segment" aria-label="Fleet display"><button id="grid-mode" aria-pressed="true">Grid</button><button id="table-mode" aria-pressed="false">Table</button></div></div>
-      <div class="fleet-tools"><label>Risk filter <select id="filter"><option value="all">All priorities</option><option value="critical">High priority</option><option value="watch">Watch</option><option value="healthy">Lower priority</option></select></label><span>Lowest RUL first ↓</span></div>
-      <div id="fleet-state" class="state" role="status"><strong id="fleet-message">Opening the FD001 fleet…</strong><button id="retry" hidden>Retry connection</button></div>
-      <div id="fleet-empty" class="state" hidden><span></span><button id="clear-filter">Clear filter</button></div>
-      <div id="cells" class="cells" aria-label="Engine selection"></div>
-      <div id="table-wrap" class="scroll" hidden><table><caption class="sr">Fleet ordered by predicted RUL</caption><thead><tr><th>Engine</th><th>Cycle</th><th>RUL</th><th>Priority</th></tr></thead><tbody id="rows"></tbody></table></div>
-      <div class="legend"><span class="critical">High ≤30</span><span class="watch">Watch ≤80</span><span class="healthy">Lower &gt;80</span></div>
-      <div id="hover-card" class="hover-card" role="tooltip" hidden></div>
-    </section>
-    <section id="replay" class="panel">
-      <div class="section-head"><div><p class="kicker">Degradation replay</p><h2 id="engine-title">Engine detail</h2></div><label class="engine-pick"><span class="sr">Select engine</span><select id="engine" disabled></select></label></div>
-      <div id="detail-state" class="state" role="status">Select an engine for inspection.</div>
-      <div id="instrument" hidden><div class="instrument-head"><span>Estimated remaining life</span><b id="priority"></b></div>
-        <div class="readout"><strong id="rul">—</strong><span>cycles</span></div>
-        <div class="gauge"><i id="needle"></i></div><div class="gauge-scale"><span>0</span><span id="gauge-max"></span></div>
-        <div class="transport"><button id="play" type="button">Play replay</button><label for="cycle">Observed cycle <output id="at"></output></label></div>
-        <input id="cycle" type="range" min="0" max="0" value="0" aria-label="Replay observed cycle">
-        <div class="cycle-bounds"><span id="first"></span><span id="last"></span></div>
-        <p class="note" id="benchmark"></p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0d110f" />
+    <meta
+      name="description"
+      content="Inspect NASA FD001 turbofan sensor histories, replay remaining-life estimates and examine model errors."
+    />
+    <title>PrognosAI · Turbofan inspection bay</title>
+    <link rel="icon" href="/static/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/tokens.css" />
+    <link rel="stylesheet" href="/static/bay.css" />
+    <script type="module" src="/static/bay.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#fleet">Skip to fleet</a>
+    <header class="mast">
+      <div class="wrap mast-inner">
+        <a class="brand" href="#top" aria-label="PrognosAI home"
+          ><img src="/static/mark.svg" alt="" width="28" height="28" />Prognos<span>AI</span></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="#fleet">Fleet</a><a href="#replay">Replay</a><a href="#evaluation">Evaluation</a>
+        </nav>
+        <span id="status" role="status" data-state="loading">Waking up the model</span>
       </div>
-    </section>
-  </div>
-  <section class="panel wide" id="traces"><div class="section-head"><div><p class="kicker">Observed readings</p><h2>Sensor traces</h2></div>
-    <label>Sensor <select id="sensor" disabled></select></label></div>
-    <p class="note">Each trace uses its own raw sensor scale. Hover or focus a plot and use the arrow keys to inspect a reading.</p><div id="charts" class="charts"></div><p id="constant" class="note"></p>
-  </section>
-  <section class="panel wide" id="method"><div class="section-head"><div><p class="kicker">Inference path</p><h2>How the model decides</h2></div></div>
-    <p id="method-caption" class="note">Select an engine and a sensor to inspect the model input.</p>
-    <ol class="pipeline"><li><h3>Raw window</h3><p id="raw-window">—</p></li><li><h3>Window features</h3><dl id="features"></dl></li><li><h3>Gradient boosting</h3><p id="boost">—</p></li><li><h3>Remaining life</h3><strong id="method-rul">—</strong></li></ol>
-  </section>
-  <section class="panel wide" id="evaluation"><div class="section-head"><div><p class="kicker">Held-out test engines</p><h2>Prediction error</h2></div><span id="r2"></span></div>
-    <div class="error-grid"><div><p class="note">Each point is one engine at its final observed cycle. Above the diagonal, the model overestimates remaining life.</p><div id="scatter"></div></div><div><h3>Largest absolute misses</h3><p class="note">Select a miss to inspect its sensor history. Signed error is prediction minus actual.</p><div id="misses"></div></div></div>
-  </section>
-  <section class="panel wide" id="upload"><div class="section-head"><div><p class="kicker">Inference / CSV</p><h2>Test a sensor window</h2></div><a href="/docs">API docs ↗</a></div>
-    <p class="note">Use 30 rows of 21 raw FD001 sensor readings in channel order, with no header, engine ID, cycle or settings. Maximum 100 KB.</p>
-    <div id="drop"><label for="file">Drop a CSV here or choose a file</label><input type="file" id="file" accept=".csv,text/csv"></div>
-    <div class="actions"><button class="primary" id="predict">Estimate remaining life</button><button id="sample">Download example CSV</button></div><p id="prediction" role="status"></p>
-  </section>
-</main><footer class="wrap"><strong>Research / portfolio demonstration</strong><p>NASA C-MAPSS FD001 contains simulated historical data. The risk bands are illustrative. This tool is not certified maintenance software and cannot identify a failing component.</p><a href="https://zenodo.org/records/15346912">NASA dataset ↗</a> <a href="https://github.com/manishyadav73/PrognosAi_Infosys-SpringBoard">Source code ↗</a></footer>
-</body></html>
+    </header>
+    <main id="top" class="wrap">
+      <section class="hero" aria-labelledby="intro">
+        <div class="hero-copy">
+          <p class="kicker"><i></i> NASA C-MAPSS / FD001</p>
+          <h1 id="intro">Turbofan<br /><em>inspection bay.</em></h1>
+          <p class="lead">
+            Explore how a turbofan’s sensor history translates into an estimate of its remaining
+            useful life.
+          </p>
+          <a class="primary" href="#fleet">Inspect the fleet <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="drawing" id="plate">
+          <div class="plate-head"><span>LONGITUDINAL SECTION</span><span>SCHEMATIC</span></div>
+          <svg class="cutaway" viewBox="0 0 640 296" role="img" aria-labelledby="drawing-title">
+            <title id="drawing-title">
+              Turbofan cross-section showing the fan, compressor, combustor and turbine
+            </title>
+            <defs>
+              <pattern id="graph" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M20 0H0V20" fill="none" stroke="#324035" stroke-width=".7" />
+              </pattern>
+              <pattern
+                id="hatch"
+                width="5"
+                height="5"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(24)"
+              >
+                <path d="M1 0V5" stroke="#929d87" stroke-width="1" />
+              </pattern>
+              <linearGradient id="metal" x2="0" y2="1" gradientUnits="objectBoundingBox">
+                <stop stop-color="#bdc8af" />
+                <stop offset=".42" stop-color="#718169" />
+                <stop offset="1" stop-color="#354238" />
+              </linearGradient>
+              <linearGradient id="blade">
+                <stop stop-color="#354339" />
+                <stop offset=".48" stop-color="#aab99f" />
+                <stop offset="1" stop-color="#546650" />
+              </linearGradient>
+              <path id="vane" d="M6 -18 Q17 -48 9 -84 Q1 -88 -8 -86 Q-3 -48 -4 -19Z" />
+            </defs>
+            <rect width="640" height="296" fill="url(#graph)" />
+            <g fill="none" stroke="#70816d" stroke-width=".8">
+              <path stroke-dasharray="7 4 1 4" d="M17 157H620" />
+              <path d="M40 65v187m-4 -187h8m-8 187h8M58 262H584m-526 -4v8m526 -8v8" />
+            </g>
+            <g class="draft" stroke-linejoin="round" stroke="#a7b69f" fill="#303e32">
+              <path
+                d="M106 70 Q129 52 169 57 L255 77 344 97 436 101 497 119 556 130 569 141 497 132 434 116 344 111 234 94 158 80Z"
+                fill="url(#metal)"
+              />
+              <path
+                d="M107 239 Q131 257 168 250 L253 231 343 211 439 208 498 192 557 183 570 174 495 183 431 198 345 199 235 217 156 232Z"
+                fill="url(#hatch)"
+              />
+              <path
+                d="M96 81 Q132 58 166 66 L264 90 342 105 M102 233 Q128 246 162 242 L260 219 343 203"
+                fill="none"
+              />
+              <path
+                d="M152 111 L218 119 309 133 353 132 391 119 439 122 471 136 533 144 581 154 539 171 468 176 436 189 390 188 351 177 305 178 215 191 154 203Z"
+                fill="#233026"
+              />
+              <path
+                d="M158 131 L233 140 307 146 386 146 437 141 490 147 553 153 585 157 539 164 476 169 433 170 384 165 306 166 218 179 155 188Z"
+                fill="url(#metal)"
+              />
+              <path
+                d="M121 151 L196 149 326 153 489 151 573 157 488 161 324 160 192 165 120 167Z"
+                fill="#657860"
+              />
+
+              <path d="M177 148l-5 -44 6 -2 8 46Z" fill="url(#blade)" />
+              <path d="M177 164l-5 44 6 -2 8 -42Z" fill="url(#blade)" />
+              <path d="M192 148l-5 -40 6 -2 8 42Z" fill="url(#blade)" />
+              <path d="M192 164l-5 40 6 -2 8 -38Z" fill="url(#blade)" />
+              <path d="M207 148l-5 -37 6 -2 8 39Z" fill="url(#blade)" />
+              <path d="M207 164l-5 37 6 -2 8 -35Z" fill="url(#blade)" />
+              <path d="M224 148l-5 -33 6 -2 8 35Z" fill="url(#blade)" />
+              <path d="M224 164l-5 33 6 -2 8 -31Z" fill="url(#blade)" />
+              <path d="M240 148l-5 -30 6 -2 8 32Z" fill="url(#blade)" />
+              <path d="M240 164l-5 30 6 -2 8 -28Z" fill="url(#blade)" />
+              <path d="M255 148l-5 -27 6 -2 8 29Z" fill="url(#blade)" />
+              <path d="M255 164l-5 27 6 -2 8 -25Z" fill="url(#blade)" />
+              <path d="M270 148l-5 -24 6 -2 8 26Z" fill="url(#blade)" />
+              <path d="M270 164l-5 24 6 -2 8 -22Z" fill="url(#blade)" />
+              <path d="M285 148l-5 -21 6 -2 8 23Z" fill="url(#blade)" />
+              <path d="M285 164l-5 21 6 -2 8 -19Z" fill="url(#blade)" />
+              <path d="M300 148l-5 -18 6 -2 8 20Z" fill="url(#blade)" />
+              <path d="M300 164l-5 18 6 -2 8 -16Z" fill="url(#blade)" />
+              <path d="M315 148l-5 -15 6 -2 8 17Z" fill="url(#blade)" />
+              <path d="M315 164l-5 15 6 -2 8 -13Z" fill="url(#blade)" />
+              <path d="M413 148l-5 -28 6 -2 8 30Z" fill="url(#blade)" />
+              <path d="M413 164l-5 28 6 -2 8 -26Z" fill="url(#blade)" />
+              <path d="M428 148l-5 -26 6 -2 8 28Z" fill="url(#blade)" />
+              <path d="M428 164l-5 26 6 -2 8 -24Z" fill="url(#blade)" />
+              <path d="M445 148l-5 -23 6 -2 8 25Z" fill="url(#blade)" />
+              <path d="M445 164l-5 23 6 -2 8 -21Z" fill="url(#blade)" />
+              <path d="M462 148l-5 -19 6 -2 8 21Z" fill="url(#blade)" />
+              <path d="M462 164l-5 19 6 -2 8 -17Z" fill="url(#blade)" />
+              <path d="M479 148l-5 -15 6 -2 8 17Z" fill="url(#blade)" />
+              <path d="M479 164l-5 15 6 -2 8 -13Z" fill="url(#blade)" />
+              <path
+                d="M335 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5"
+                fill="url(#hatch)"
+              />
+              <path
+                d="M347 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5"
+                fill="url(#hatch)"
+              />
+              <path
+                d="M359 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5"
+                fill="url(#hatch)"
+              />
+              <path
+                d="M371 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5"
+                fill="url(#hatch)"
+              />
+              <path
+                d="M383 142l6 -12 11 -5 -4 10 -9 5m-4 27 6 12 11 5 -4 -10 -9 -5"
+                fill="url(#hatch)"
+              />
+              <path d="M505 144l-3 6m3 17 4 5" stroke="#879781" />
+              <path d="M515 144l-3 6m3 17 4 5" stroke="#879781" />
+              <path d="M525 144l-3 6m3 17 4 5" stroke="#879781" />
+              <path d="M535 144l-3 6m3 17 4 5" stroke="#879781" />
+              <path
+                d="M93 73 Q136 58 153 96 Q170 154 152 210 Q136 251 92 238 Q65 226 65 156 Q65 96 93 73Z"
+                fill="url(#metal)"
+              />
+              <ellipse cx="102" cy="155" rx="33" ry="85" fill="#172219" />
+              <ellipse cx="102" cy="155" rx="30" ry="82" fill="none" />
+              <g transform="translate(102 155) scale(.34 .91)">
+                <g class="rotor" fill="url(#blade)" stroke-width="1.8">
+                  <use href="#vane" transform="rotate(0)" />
+                  <use href="#vane" transform="rotate(18)" />
+                  <use href="#vane" transform="rotate(36)" />
+                  <use href="#vane" transform="rotate(54)" />
+                  <use href="#vane" transform="rotate(72)" />
+                  <use href="#vane" transform="rotate(90)" />
+                  <use href="#vane" transform="rotate(108)" />
+                  <use href="#vane" transform="rotate(126)" />
+                  <use href="#vane" transform="rotate(144)" />
+                  <use href="#vane" transform="rotate(162)" />
+                  <use href="#vane" transform="rotate(180)" />
+                  <use href="#vane" transform="rotate(198)" />
+                  <use href="#vane" transform="rotate(216)" />
+                  <use href="#vane" transform="rotate(234)" />
+                  <use href="#vane" transform="rotate(252)" />
+                  <use href="#vane" transform="rotate(270)" />
+                  <use href="#vane" transform="rotate(288)" />
+                  <use href="#vane" transform="rotate(306)" />
+                  <use href="#vane" transform="rotate(324)" />
+                  <use href="#vane" transform="rotate(342)" />
+                </g>
+              </g>
+              <path
+                d="M103 137 Q87 137 66 154 80 171 101 173 110 168 110 155 110 143 103 137Z"
+                fill="url(#metal)"
+              />
+              <path
+                class="scribe"
+                pathLength="1"
+                d="M59 158 Q58 86 91 70 Q125 48 169 57 L254 76 345 97 436 101 498 118 562 132 579 145M66 188 Q74 247 119 247 L170 251 259 229 344 211 437 208 497 192 560 182"
+                fill="none"
+                stroke="#d5e2c7"
+                stroke-width="1.7"
+              />
+            </g>
+            <path
+              class="status-rule"
+              d="M0 25V0h25m590 0h25v25M0 271v25h25m590 0h25v-25"
+              fill="none"
+              stroke-width="2"
+              stroke="var(--signal,var(--muted))"
+            />
+            <g class="callouts" stroke="#99ac8d" fill="none">
+              <path d="M113 91l22 -50h32m89 88 17 -65h29m62 67 19 -84h32m24 83 26 -57h26" />
+            </g>
+            <g fill="#d0d9c9" font-family="monospace" font-size="11">
+              <text x="138" y="36">Fan</text>
+              <text x="274" y="60">Compressor</text>
+              <text x="386" y="43">Combustor</text>
+              <text x="470" y="68">Turbine</text>
+            </g>
+            <g stroke="#73866e" fill="none">
+              <path d="M24 155h25m-6 -4 6 4 -6 4m534 -2h32m-6 -4 6 4 -6 4" />
+            </g>
+          </svg>
+          <figcaption>
+            <span id="plate-id">Awaiting engine</span
+            ><span id="plate-risk">Simulation archive</span>
+          </figcaption>
+        </figure>
+      </section>
+      <div class="strip" aria-label="Model and dataset summary">
+        <div><span>Test fleet</span><strong id="fleet-count">—</strong><small> engines</small></div>
+        <div><span>Test RMSE</span><strong id="rmse">—</strong><small> cycles</small></div>
+        <div><span>Test MAE</span><strong id="mae">—</strong><small> cycles</small></div>
+        <a href="#evaluation">Examine model errors <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="workstation">
+        <section id="fleet" class="panel">
+          <div class="section-head">
+            <div>
+              <p class="kicker">Test set / FD001</p>
+              <h2>Fleet inspection</h2>
+            </div>
+            <div class="segment" aria-label="Fleet display">
+              <button id="grid-mode" aria-pressed="true">Grid</button
+              ><button id="table-mode" aria-pressed="false">Table</button>
+            </div>
+          </div>
+          <div class="fleet-tools">
+            <label
+              >Risk filter
+              <select id="filter">
+                <option value="all">All priorities</option>
+                <option value="critical">High priority</option>
+                <option value="watch">Watch</option>
+                <option value="healthy">Lower priority</option>
+              </select></label
+            ><span>Lowest RUL first ↓</span>
+          </div>
+          <div id="fleet-state" class="state" role="status">
+            <strong id="fleet-message">Opening the FD001 fleet…</strong
+            ><button id="retry" hidden>Retry connection</button>
+          </div>
+          <div id="fleet-empty" class="state" hidden>
+            <span></span><button id="clear-filter">Clear filter</button>
+          </div>
+          <div id="cells" class="cells" aria-label="Engine selection"></div>
+          <div id="table-wrap" class="scroll" hidden>
+            <table>
+              <caption class="sr">
+                Fleet ordered by predicted RUL
+              </caption>
+              <thead>
+                <tr>
+                  <th>Engine</th>
+                  <th>Cycle</th>
+                  <th>RUL</th>
+                  <th>Priority</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="legend">
+            <span class="critical">High ≤30</span><span class="watch">Watch ≤80</span
+            ><span class="healthy">Lower &gt;80</span>
+          </div>
+          <div id="hover-card" class="hover-card" role="tooltip" hidden></div>
+        </section>
+        <section id="replay" class="panel">
+          <div class="section-head">
+            <div>
+              <p class="kicker">Degradation replay</p>
+              <h2 id="engine-title">Engine detail</h2>
+            </div>
+            <label class="engine-pick"
+              ><span class="sr">Select engine</span
+              ><select id="engine" disabled></select
+            ></label>
+          </div>
+          <div id="detail-state" class="state" role="status">Select an engine for inspection.</div>
+          <div id="instrument" hidden>
+            <div class="instrument-head">
+              <span>Estimated remaining life</span><b id="priority"></b>
+            </div>
+            <div class="readout"><strong id="rul">—</strong><span>cycles</span></div>
+            <div class="gauge"><i id="needle"></i></div>
+            <div class="gauge-scale"><span>0</span><span id="gauge-max"></span></div>
+            <div class="transport">
+              <button id="play" type="button">Play replay</button
+              ><label for="cycle">Observed cycle <output id="at"></output></label>
+            </div>
+            <input
+              id="cycle"
+              type="range"
+              min="0"
+              max="0"
+              value="0"
+              aria-label="Replay observed cycle"
+            />
+            <div class="cycle-bounds"><span id="first"></span><span id="last"></span></div>
+            <p class="note" id="benchmark"></p>
+          </div>
+        </section>
+      </div>
+      <section class="panel wide" id="traces">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Observed readings</p>
+            <h2>Sensor traces</h2>
+          </div>
+          <label
+            >Sensor
+            <select id="sensor" disabled></select
+          ></label>
+        </div>
+        <p class="note">
+          Each trace uses its own raw sensor scale. Hover or focus a plot and use the arrow keys to
+          inspect a reading.
+        </p>
+        <div id="charts" class="charts"></div>
+        <p id="constant" class="note"></p>
+      </section>
+      <section class="panel wide" id="method">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Inference path</p>
+            <h2>How the model decides</h2>
+          </div>
+        </div>
+        <p id="method-caption" class="note">
+          Select an engine and a sensor to inspect the model input.
+        </p>
+        <ol class="pipeline">
+          <li>
+            <h3>Raw window</h3>
+            <p id="raw-window">—</p>
+          </li>
+          <li>
+            <h3>Window features</h3>
+            <dl id="features"></dl>
+          </li>
+          <li>
+            <h3>Gradient boosting</h3>
+            <p id="boost">—</p>
+          </li>
+          <li>
+            <h3>Remaining life</h3>
+            <strong id="method-rul">—</strong>
+          </li>
+        </ol>
+      </section>
+      <section class="panel wide" id="evaluation">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Held-out test engines</p>
+            <h2>Prediction error</h2>
+          </div>
+          <span id="r2"></span>
+        </div>
+        <div class="error-grid">
+          <div>
+            <p class="note">
+              Each point is one engine at its final observed cycle. Above the diagonal, the model
+              overestimates remaining life.
+            </p>
+            <div id="scatter"></div>
+          </div>
+          <div>
+            <h3>Largest absolute misses</h3>
+            <p class="note">
+              Select a miss to inspect its sensor history. Signed error is prediction minus actual.
+            </p>
+            <div id="misses"></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel wide" id="upload">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Inference / CSV</p>
+            <h2>Test a sensor window</h2>
+          </div>
+          <a href="/docs">API docs ↗</a>
+        </div>
+        <p class="note">
+          Use 30 rows of 21 raw FD001 sensor readings in channel order, with no header, engine ID,
+          cycle or settings. Maximum 100 KB.
+        </p>
+        <div id="drop">
+          <label for="file">Drop a CSV here or choose a file</label
+          ><input type="file" id="file" accept=".csv,text/csv" />
+        </div>
+        <div class="actions">
+          <button class="primary" id="predict">Estimate remaining life</button
+          ><button id="sample">Download example CSV</button>
+        </div>
+        <p id="prediction" role="status"></p>
+      </section>
+    </main>
+    <footer class="wrap">
+      <strong>Research / portfolio demonstration</strong>
+      <p>
+        NASA C-MAPSS FD001 contains simulated historical data. The risk bands are illustrative. This
+        tool is not certified maintenance software and cannot identify a failing component.
+      </p>
+      <a href="https://zenodo.org/records/15346912">NASA dataset ↗</a>
+      <a href="https://github.com/manishyadav73/PrognosAi_Infosys-SpringBoard">Source code ↗</a>
+    </footer>
+  </body>
+</html>
