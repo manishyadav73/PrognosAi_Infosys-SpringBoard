@@ -31,15 +31,25 @@ def features(rows):
         raise ValueError("Expected 30 rows of 21 finite raw sensor readings")
     return np.concatenate([a[-1], a.mean(axis=0), a.std(axis=0), (a[-1]-a[0])/(WINDOW-1)])
 
+def model_features(rows):
+    base = features(rows)
+    a = np.asarray(rows, dtype=float)
+    return np.r_[base, a[-5:].mean(axis=0), a[-10:].mean(axis=0) - a[:10].mean(axis=0)]
+
+
 def replay(model, group):
     """Predictions see only the observed prefix ending at each displayed cycle."""
     readings = group[:, 5:]
     ends = range(min(WINDOW, len(group)), len(group) + 1)
-    inputs = [features(window(readings[:end])) for end in ends]
+    inputs = [model_features(window(readings[:end])) for end in ends]
     predictions = np.maximum(0, model.predict(np.asarray(inputs))).round(2)
     return {"cycles": group[:, 1].astype(int).tolist(),
             "readings": readings.tolist(), "first_prediction": ends.start - 1,
             "predictions": predictions.tolist()}
+
+
+def make_model():
+    return HistGradientBoostingRegressor(max_iter=150, max_leaf_nodes=23, l2_regularization=1.0, random_state=42)
 
 
 def train():
@@ -47,9 +57,9 @@ def train():
     for _, g in engines(load_rows(DATA_DIR / "train_FD001.txt")):
         last = g[-1, 1]
         for end in range(WINDOW, len(g)+1, 5):
-            X.append(features(g[end-WINDOW:end, 5:]))
-            y.append(last-g[end-1, 1])
-    model = HistGradientBoostingRegressor(max_iter=150, max_leaf_nodes=23, l2_regularization=1.0, random_state=42)
+            X.append(model_features(g[end-WINDOW:end, 5:]))
+            y.append(min(125, last-g[end-1, 1]))
+    model = make_model()
     model.fit(np.asarray(X), np.asarray(y))
     history_dir = OUTPUT_DIR / "histories"
     history_dir.mkdir(parents=True, exist_ok=True)

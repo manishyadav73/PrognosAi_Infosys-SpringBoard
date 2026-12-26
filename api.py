@@ -8,7 +8,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from baseline import features
+from baseline import features, model_features
 from config import OUTPUT_DIR
 
 app = FastAPI(title="PrognosAI", version="2.0.0")
@@ -60,11 +60,12 @@ def history(engine_id: int):
 
 @app.post("/api/predict")
 def predict(payload:SensorWindow):
+    model, _ = assets()
+    encode = features if model.n_features_in_ == 84 else model_features
     try:
-        f = features(payload.sensors)
+        f = encode(payload.sensors)
     except (ValueError, TypeError) as exc:
         raise HTTPException(422, "Expected 30 rows of 21 finite raw sensor readings") from exc
-    model, _ = assets()
     return {"predicted_rul":round(max(0.,float(model.predict(f[None,:])[0])),2),
             "unit":"cycles","model":"FD001 gradient boosting"}
 

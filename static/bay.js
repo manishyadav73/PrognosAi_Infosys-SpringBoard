@@ -26,7 +26,10 @@ function method(rows,rul) {
   $('method-caption').textContent='Engine '+engineTag(selected.engine_id)+' / cycle '+history.cycles[position]+' / sensor '+channel(sensor);
   $('raw-window').textContent='30 × 21 readings. '+channel(sensor)+' moves from '+decimal(samples[0])+' to '+decimal(last)+'.'+(position<29?' The first reading fills the missing prefix.':'');
   const features=$('features');features.replaceChildren();
-  for(const [key,value] of Object.entries({Last:last,Mean:mean,Std:deviation,Slope:(last-samples[0])/29})) {
+  const avg = values => values.reduce((sum,n)=>sum+n,0)/values.length;
+  const readings = {Last:last, Mean:mean, Std:deviation, Slope:(last-samples[0])/29,
+    "Recent mean":avg(samples.slice(-5)), "Mean shift":avg(samples.slice(-10))-avg(samples.slice(0,10))};
+  for(const [key,value] of Object.entries(readings)) {
     const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=decimal(value);features.append(dt,dd);
   }
   $('boost').textContent=metadata.feature_count+' inputs enter '+metadata.iterations+' fitted boosting stages. Each tree adds a correction to the estimate.';
