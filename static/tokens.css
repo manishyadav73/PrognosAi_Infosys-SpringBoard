@@ -1,0 +1,14 @@
+:root {
+  color-scheme: dark;
+  --ground: #0d110f;
+  --surface: #151b18;
+  --raised: #1b231e;
+  --line: #39463e;
+  --ink: #edf1e9;
+  --muted: #a4b0a6;
+  --accent: #bef184;
+  --critical: #ff9587;
+  --watch: #f2c778;
+  --display: 'Arial', 'Helvetica Neue', sans-serif;
+  --mono: 'DejaVu Sans Mono', Consolas, monospace;
+}
