@@ -48,6 +48,9 @@ class ApiTest(unittest.TestCase):
     def test_worker_caches_only_the_app_shell(self):
         result = self.client.get("/sw.js")
         self.assertEqual(result.status_code, 200)
+        for encoding in ("gzip", "identity", "gzip"):
+            again = self.client.get("/sw.js", headers={"Accept-Encoding": encoding})
+            self.assertEqual(again.content, result.content)
         self.assertIn("/static/bay.js", result.text)
         self.assertNotIn("/api/fleet", result.text)
 

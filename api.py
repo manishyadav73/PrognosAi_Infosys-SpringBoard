@@ -55,9 +55,8 @@ def redoc():
                           redoc_favicon_url="/static/mark.svg", with_google_fonts=False)
 
 
-@app.get("/sw.js", include_in_schema=False)
 @lru_cache(maxsize=1)
-def shell_worker():
+def shell_source():
     root = PAGE.parent
     paths = [PAGE, *sorted((root / "static").glob("*"))]
     worker = (root / "shell-worker.js").read_text()
@@ -68,7 +67,12 @@ def shell_worker():
         routes.append("/" if path == PAGE else "/" + path.relative_to(root).as_posix())
     prefix = f"const SHELL_REVISION = {json.dumps(digest.hexdigest())};\n"
     prefix += f"const SHELL_FILES = {json.dumps(routes)};\n"
-    return Response(prefix + worker, media_type="application/javascript",
+    return prefix + worker
+
+
+@app.get("/sw.js", include_in_schema=False)
+def shell_worker():
+    return Response(shell_source(), media_type="application/javascript",
                     headers={"Cache-Control": "no-cache"})
 
 @app.get("/health")
