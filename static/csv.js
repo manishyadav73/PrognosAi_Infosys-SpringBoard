@@ -35,15 +35,53 @@ export function parseWindow(text) {
 export function bindCsv(getWindow) {
   const file = byId('file'),
     drop = byId('drop'),
-    result = byId('prediction');
+    result = byId('prediction'),
+    retry = byId('predict');
   let chosen = null,
     version = 0;
+  async function estimate(selected) {
+    const current = ++version;
+    retry.hidden = true;
+    result.dataset.state = 'pending';
+    result.textContent = '';
+    if (!selected) return;
+
+    let waitingForModel = false;
+    try {
+      if (selected.size > 100000) throw Error('Choose a CSV file of up to 100 KB.');
+      result.textContent = 'Reading ' + selected.name + '…';
+      const sensors = parseWindow(await selected.text());
+      if (current !== version) return;
+      waitingForModel = true;
+      result.textContent = 'Estimating remaining life for ' + selected.name + '…';
+      const data = await request('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sensors }),
+        signal: AbortSignal.timeout(60000),
+      });
+      if (current !== version) return;
+      result.dataset.state = 'ready';
+      result.textContent =
+        'Estimated remaining life: ' + data.predicted_rul.toFixed(2) + ' cycles · ' + selected.name;
+    } catch (error) {
+      if (current !== version) return;
+      result.dataset.state = 'error';
+      if (error.name === 'TimeoutError') {
+        result.textContent = 'The model took too long to respond. Retry with the selected file.';
+      } else if (waitingForModel && error instanceof TypeError) {
+        result.textContent = 'Could not reach the model. Check your connection and retry.';
+      } else {
+        result.textContent = error.message;
+      }
+      retry.hidden = !waitingForModel;
+    }
+  }
   function select(next) {
     chosen = next;
-    version++;
-    byId('predict').disabled = false;
-    result.textContent = chosen ? chosen.name + ' selected.' : '';
+    return estimate(chosen);
   }
+  retry.onclick = () => estimate(chosen);
   file.onchange = () => select(file.files[0]);
   for (const type of ['dragover', 'dragleave', 'drop'])
     drop.addEventListener(type, (event) => {
@@ -71,27 +109,5 @@ export function bindCsv(getWindow) {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-  };
-  byId('predict').onclick = async () => {
-    const current = ++version;
-    try {
-      if (!chosen || chosen.size > 100000) throw Error('Select one CSV file of up to 100 KB.');
-      byId('predict').disabled = true;
-      const sensors = parseWindow(await chosen.text());
-      if (current !== version) return;
-      result.textContent = 'Estimating remaining life…';
-      const data = await request('/api/predict', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sensors }),
-      });
-      if (current === version)
-        result.textContent =
-          'Estimated remaining life: ' + data.predicted_rul.toFixed(2) + ' cycles.';
-    } catch (error) {
-      if (current === version) result.textContent = error.message;
-    } finally {
-      if (current === version) byId('predict').disabled = false;
-    }
   };
 }

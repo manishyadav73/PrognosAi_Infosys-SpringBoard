@@ -663,8 +663,20 @@ input::file-selector-button {
   justify-content: flex-start;
   flex-wrap: wrap;
 }
-#prediction:empty {
-  display: none;
+#prediction {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#prediction:not(:empty) {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--muted);
+  background: var(--ground);
+}
+#prediction[data-state='ready'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
 }
 footer.wrap {
   padding-block: 32px 50px;
